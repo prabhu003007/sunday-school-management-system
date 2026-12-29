@@ -279,14 +279,14 @@ value="{{ student.attendance_percentage }}">
 
 <select>
 
-<option value=""
-{% if student.grade=="" %}
-selected
-{% endif %}
->
-SELECT
-</option>
-
+    <option value=""
+    {% if student.grade=="" %}
+    selected
+    {% endif %}
+    >
+        GRADE
+    </option>
+    
 <option value="PASSED"
 {% if student.grade=="PASSED" %}
 selected
