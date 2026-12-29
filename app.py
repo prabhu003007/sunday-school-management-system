@@ -17,22 +17,6 @@ passwords = db["passwords"]
 marks = db["marks"]
 settings_col = db["settings"]
 branches = db["branches"]
-// =========================
-// YEAR DROPDOWNS
-// =========================
-
-const startYear = document.getElementById("start_year");
-const endYear = document.getElementById("end_year");
-
-for(let y = 2020; y <= 2050; y++){
-
-    startYear.innerHTML +=
-    `<option value="${y}">${y}</option>`;
-
-    endYear.innerHTML +=
-    `<option value="${y}">${y}</option>`;
-
-}
 
 // Load saved values from Flask
 
