@@ -1,7 +1,9 @@
+
 from flask import Flask, render_template, request, redirect, jsonify
 from pymongo import MongoClient
 from bson import ObjectId
 from datetime import datetime
+
 app = Flask(__name__)
 
 # =========================
@@ -11,22 +13,29 @@ app = Flask(__name__)
 client = MongoClient(
     "mongodb+srv://SundaySchool:tpm@cluster0.ku6kpke.mongodb.net/SundaySchool_db?retryWrites=true&w=majority&appName=Cluster0"
 )
+
 db = client["SundaySchool_db"]
+
 students = db["students"]
 passwords = db["passwords"]
 marks = db["marks"]
 settings_col = db["settings"]
 branches = db["branches"]
+
+
+# =========================
+# HOME PAGE
+# =========================
+
 @app.route("/")
 def login():
     return render_template("login.html")
 
+
 @app.route("/index")
 def home():
     return render_template("index.html")
-# =========================
-# HOME PAGE
-# =========================
+
 
 # =========================
 # OPTIONS PAGE
@@ -36,6 +45,7 @@ def home():
 def options():
     return render_template("options.html")
 
+
 # =========================
 # ADD STUDENT PAGE
 # =========================
@@ -44,25 +54,20 @@ def options():
 def add_student():
 
     branch_list = list(
-        branches.find().sort(
-            "branch_name", 1
-        )
+        branches.find().sort("branch_name", 1)
     )
 
     if request.method == "POST":
 
         existing_student = students.find_one({
-
             "name": request.form["name"].upper(),
             "last_name": request.form["last_name"].upper(),
             "dob": request.form["dob"],
             "place": request.form["place"].upper(),
-            "parent_name": request.form["parent_name"].upper(),
-
+            "parent_name": request.form["parent_name"].upper()
         })
 
         if existing_student:
-
             return render_template(
                 "add_student.html",
                 message="STUDENT RECORD ALREADY EXISTS",
@@ -71,7 +76,6 @@ def add_student():
             )
 
         student_data = {
-
             "name": request.form["name"].upper(),
             "last_name": request.form["last_name"].upper(),
             "dob": request.form["dob"],
@@ -99,6 +103,8 @@ def add_student():
         msg_type="",
         branches=branch_list
     )
+
+
 # =========================
 # SEARCH STUDENT PAGE
 # =========================
@@ -106,6 +112,7 @@ def add_student():
 @app.route("/search_student")
 def search_student():
     return render_template("search_student.html")
+
 
 # =========================
 # LIVE SEARCH API
@@ -115,38 +122,34 @@ def search_student():
 def search_api():
 
     search = request.args.get("search", "")
-
     results = []
 
     if search:
 
         matched_students = students.find({
-
             "name": {
                 "$regex": "^" + search,
                 "$options": "i"
             }
-
         })
 
         for student in matched_students:
 
-           results.append({
-
-    "id": str(student["_id"]),
-
-    "name": student.get("name", ""),
-    "last_name": student.get("last_name", ""),
-    "age": student.get("age", ""),
-    "gender": student.get("gender", ""),
-    "std": student.get("std", ""),
-    "place": student.get("place", ""),
-    "parent_name": student.get("parent_name", ""),
-    "admission_date": student.get("admission_date", ""),
-    "admission_class": student.get("admission_class", "")
-})
+            results.append({
+                "id": str(student["_id"]),
+                "name": student.get("name", ""),
+                "last_name": student.get("last_name", ""),
+                "age": student.get("age", ""),
+                "gender": student.get("gender", ""),
+                "std": student.get("std", ""),
+                "place": student.get("place", ""),
+                "parent_name": student.get("parent_name", ""),
+                "admission_date": student.get("admission_date", ""),
+                "admission_class": student.get("admission_class", "")
+            })
 
     return jsonify(results)
+
 
 # =========================
 # STUDENT DETAILS PAGE
@@ -168,8 +171,6 @@ def student_details(student_id):
             "student_id": student_id
         })
 
-        print("MARK DATA =", mark)
-
         if not mark:
             mark = {
                 "first": "",
@@ -188,8 +189,13 @@ def student_details(student_id):
         )
 
     except Exception as e:
-
         return f"ERROR : {str(e)}"
+
+
+# =========================
+# EDIT STUDENT
+# =========================
+
 @app.route("/edit_student/<student_id>", methods=["GET", "POST"])
 def edit_student(student_id):
 
@@ -198,9 +204,7 @@ def edit_student(student_id):
     })
 
     branch_list = list(
-        branches.find().sort(
-            "branch_name", 1
-        )
+        branches.find().sort("branch_name", 1)
     )
 
     if student is None:
@@ -209,12 +213,9 @@ def edit_student(student_id):
     if request.method == "POST":
 
         students.update_one(
-
             {"_id": ObjectId(student_id)},
-
             {
                 "$set": {
-
                     "name": request.form["name"].upper(),
                     "last_name": request.form["last_name"].upper(),
                     "dob": request.form["dob"],
@@ -225,20 +226,19 @@ def edit_student(student_id):
                     "parent_name": request.form["parent_name"].upper(),
                     "admission_date": request.form["admission_date"],
                     "admission_class": request.form["admission_class"].upper()
-
                 }
             }
         )
 
-        return redirect(
-            f"/student/{student_id}"
-        )
+        return redirect(f"/student/{student_id}")
 
     return render_template(
         "edit_student.html",
         student=student,
         branches=branch_list
     )
+
+
 # =========================
 # DELETE STUDENT
 # =========================
@@ -255,6 +255,8 @@ def delete_student(student_id):
     })
 
     return redirect("/search_student")
+
+
 # =========================
 # SETTINGS PAGE
 # =========================
@@ -280,9 +282,7 @@ def settings():
         })
 
     branch_list = list(
-        branches.find().sort(
-            "branch_name", 1
-        )
+        branches.find().sort("branch_name", 1)
     )
 
     for branch in branch_list:
@@ -290,10 +290,10 @@ def settings():
         branch["student_count"] = students.count_documents({
             "place": branch["branch_name"]
         })
-    
-settings_data = settings_col.find_one() or {}
 
-settings_data["academic_year"] = get_academic_year()
+    # Load academic year
+    settings_data = settings_col.find_one() or {}
+    settings_data["academic_year"] = get_academic_year()
 
     return render_template(
         "settings.html",
@@ -302,6 +302,8 @@ settings_data["academic_year"] = get_academic_year()
         class_counts=class_counts,
         branches=branch_list
     )
+
+
 # =========================
 # SAVE SETTINGS
 # =========================
@@ -312,21 +314,23 @@ def save_settings():
     data = request.get_json()
 
     settings_col.update_one(
-    {},
-    {
-        "$set": {
-            "academic_year": get_academic_year(),
-            "attendance_days": data["attendance_days"],
-            "center_name": data["center_name"].upper(),
-            "assembly_name": data["assembly_name"].upper()
-        }
-    },
-    upsert=True
-)
+        {},
+        {
+            "$set": {
+                "academic_year": get_academic_year(),
+                "attendance_days": data["attendance_days"],
+                "center_name": data["center_name"].upper(),
+                "assembly_name": data["assembly_name"].upper()
+            }
+        },
+        upsert=True
+    )
 
     return jsonify({
         "success": True
     })
+
+
 # =========================
 # ADD BRANCH
 # =========================
@@ -355,9 +359,12 @@ def add_branch():
         "success": True,
         "id": str(result.inserted_id)
     })
+
+
 # =========================
 # DELETE BRANCH
 # =========================
+
 @app.route("/delete_branch/<branch_id>", methods=["DELETE"])
 def delete_branch(branch_id):
 
@@ -368,6 +375,8 @@ def delete_branch(branch_id):
     return jsonify({
         "success": True
     })
+
+
 # =========================
 # CHANGE PASSWORD
 # =========================
@@ -383,7 +392,7 @@ def change_password():
 
         password_doc = passwords.find_one()
 
-        if current_password != password_doc["access_code"]:
+        if not password_doc or current_password != password_doc["access_code"]:
 
             return render_template(
                 "change_password.html",
@@ -393,7 +402,8 @@ def change_password():
 
         if new_password != confirm_password:
 
-            return render_template(  "change_password.html",
+            return render_template(
+                "change_password.html",
                 message="NEW ACCESS CODES DO NOT MATCH",
                 color="red"
             )
@@ -420,22 +430,22 @@ def change_password():
     )
 
 
+# =========================
+# VERIFY ACCESS CODE
+# =========================
 
 @app.route("/verify_access_code", methods=["POST"])
 def verify_access_code():
 
-    data = request.get_json()
+    data = request.get_json() or {}
 
     entered_code = data.get("access_code", "")
 
     password_doc = passwords.find_one()
 
-    print("Entered:", entered_code)
-    print("DB Data:", password_doc)
-
     if (
         password_doc and
-        entered_code == password_doc["access_code"]
+        entered_code == password_doc.get("access_code")
     ):
 
         return jsonify({
@@ -445,6 +455,12 @@ def verify_access_code():
     return jsonify({
         "success": False
     })
+
+
+# =========================
+# VIEW STUDENTS
+# =========================
+
 @app.route("/view_students")
 def view_students():
 
@@ -454,7 +470,11 @@ def view_students():
         "view_students.html",
         students=all_students
     )
-marks = db["marks"]
+
+
+# =========================
+# ATTENDANCE MARKS PAGE
+# =========================
 
 @app.route("/attendance_marks")
 def attendance_marks():
@@ -496,17 +516,19 @@ def attendance_marks():
     return render_template(
         "attendance_marks.html",
         students=all_students,
-        attendance_days=settings_data.get(
-            "attendance_days",
-            72
-        )
+        attendance_days=settings_data.get("attendance_days", 72)
     )
+
+
+# =========================
+# SAVE SINGLE STUDENT MARKS
+# =========================
+
 @app.route("/save_marks", methods=["POST"])
 def save_marks():
 
     data = request.get_json()
 
-    # Get student details
     student = students.find_one({
         "_id": ObjectId(data["student_id"])
     })
@@ -514,7 +536,6 @@ def save_marks():
     current_class = int(student["std"])
     grade = data["grade"]
 
-    # Decide next class
     new_class = current_class
 
     if grade == "ABSENT":
@@ -524,42 +545,25 @@ def save_marks():
         if current_class < 11:
             new_class = current_class + 1
 
-    # Save marks
     marks.update_one(
-
-        {
-            "student_id": data["student_id"]
-        },
-
+        {"student_id": data["student_id"]},
         {
             "$set": {
-
                 "first": data["first"],
                 "second": data["second"],
                 "third": data["third"],
                 "smv": data["smv"],
-
-                "attendance_days":
-                data["attendance_days"],
-
-                "attendance_percentage":
-                data["attendance_percentage"],
-
-                "grade":
-                grade,
-
+                "attendance_days": data["attendance_days"],
+                "attendance_percentage": data["attendance_percentage"],
+                "grade": grade,
                 "locked": True
             }
         },
-
         upsert=True
     )
 
-    # Update student's class
     students.update_one(
-        {
-            "_id": ObjectId(data["student_id"])
-        },
+        {"_id": ObjectId(data["student_id"])},
         {
             "$set": {
                 "std": str(new_class)
@@ -571,6 +575,11 @@ def save_marks():
         "success": True
     })
 
+
+# =========================
+# SAVE ALL STUDENT MARKS
+# =========================
+
 @app.route("/save_all_marks", methods=["POST"])
 def save_all_marks():
 
@@ -578,7 +587,6 @@ def save_all_marks():
 
     for row in data:
 
-        # Get student
         student = students.find_one({
             "_id": ObjectId(row["student_id"])
         })
@@ -586,7 +594,6 @@ def save_all_marks():
         current_class = int(student["std"])
         grade = row["grade"]
 
-        # Decide next class
         new_class = current_class
 
         if grade == "ABSENT":
@@ -596,42 +603,25 @@ def save_all_marks():
             if current_class < 11:
                 new_class = current_class + 1
 
-        # Save marks
         marks.update_one(
-
-            {
-                "student_id": row["student_id"]
-            },
-
+            {"student_id": row["student_id"]},
             {
                 "$set": {
-
                     "first": row["first"],
                     "second": row["second"],
                     "third": row["third"],
                     "smv": row["smv"],
-
-                    "attendance_days":
-                    row["attendance_days"],
-
-                    "attendance_percentage":
-                    row["attendance_percentage"],
-
-                    "grade":
-                    grade,
-
+                    "attendance_days": row["attendance_days"],
+                    "attendance_percentage": row["attendance_percentage"],
+                    "grade": grade,
                     "locked": True
                 }
             },
-
             upsert=True
         )
 
-        # Update student's class
         students.update_one(
-            {
-                "_id": ObjectId(row["student_id"])
-            },
+            {"_id": ObjectId(row["student_id"])},
             {
                 "$set": {
                     "std": str(new_class)
@@ -642,6 +632,12 @@ def save_all_marks():
     return jsonify({
         "success": True
     })
+
+
+# =========================
+# UNLOCK MARKS
+# =========================
+
 @app.route("/unlock_marks", methods=["POST"])
 def unlock_marks():
 
@@ -652,12 +648,20 @@ def unlock_marks():
         {"$set": {"locked": False}}
     )
 
-    return jsonify({"success": True})
+    return jsonify({
+        "success": True
+    })
 
 
-ACADEMIC_YEAR_START_MONTH = 6   # June
+# =========================
+# ACADEMIC YEAR
+# =========================
+
+ACADEMIC_YEAR_START_MONTH = 6  # June
+
 
 def get_academic_year():
+
     today = datetime.now()
 
     if today.month >= ACADEMIC_YEAR_START_MONTH:
@@ -668,6 +672,8 @@ def get_academic_year():
         end_year = today.year
 
     return f"{start_year}-{end_year}"
+
+
 # =========================
 # RUN APP
 # =========================
