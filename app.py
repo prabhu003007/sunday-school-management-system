@@ -554,6 +554,7 @@ def save_marks():
                 "attendance_days": data["attendance_days"],
                 "attendance_percentage": data["attendance_percentage"],
                 "grade": grade,
+                "academic_year": get_academic_year(),
                 "locked": True
             }
         },
@@ -596,6 +597,7 @@ def save_all_marks():
                     "smv": row["smv"],
                     "attendance_days": row["attendance_days"],
                     "attendance_percentage": row["attendance_percentage"],
+                    "academic_year": get_academic_year(),
                     "grade": grade,
                     "locked": True
                 }
@@ -624,9 +626,10 @@ def promote_students():
             "message": "INCORRECT ACCESS CODE"
         })
 
+    current_year = get_academic_year()
+
     promoted_count = 0
 
-    # Get students whose saved grade is PASSED
     all_students = students.find()
 
     for student in all_students:
@@ -637,36 +640,48 @@ def promote_students():
             "student_id": student_id
         })
 
-        if mark:
+        if not mark:
+            continue
 
-            grade = str(mark.get("grade", "")).strip().upper()
+        grade = str(mark.get("grade", "")).strip().upper()
 
-            # Promote only PASSED students
-            if grade == "PASSED":
+        # Only PASSED students can be promoted
+        if grade != "PASSED":
+            continue
 
-                current_class = int(student["std"])
+        # Marks must belong to the current academic year
+        if mark.get("academic_year") != current_year:
+            continue
 
-                if current_class < 11:
+        # Prevent promotion more than once in the same year
+        if student.get("promoted_in_year") == current_year:
+            continue
 
-                    new_class = current_class + 1
+        current_class = int(student["std"])
 
-                    students.update_one(
-                        {
-                            "_id": student["_id"]
-                        },
-                        {
-                            "$set": {
-                                "std": str(new_class)
-                            }
-                        }
-                    )
+        if current_class < 11:
 
-                    promoted_count += 1
+            new_class = current_class + 1
+
+            students.update_one(
+                {
+                    "_id": student["_id"]
+                },
+                {
+                    "$set": {
+                        "std": str(new_class),
+                        "promoted_in_year": current_year
+                    }
+                }
+            )
+
+            promoted_count += 1
 
     return jsonify({
         "success": True,
         "message": str(promoted_count) + " STUDENTS PROMOTED SUCCESSFULLY"
     })
+    
 # =========================
 # UNLOCK MARKS
 # =========================
