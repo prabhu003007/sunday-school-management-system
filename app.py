@@ -497,7 +497,7 @@ def attendance_marks():
             student["smv"] = mark.get("smv", "")
             student["attendance_days"] = mark.get("attendance_days", "")
             student["attendance_percentage"] = mark.get("attendance_percentage", "")
-            student["grade"] = mark.get("grade", "PASSED")
+            student["grade"] = mark.get("grade", "")
             student["locked"] = mark.get("locked", False)
 
         else:
@@ -508,7 +508,7 @@ def attendance_marks():
             student["smv"] = ""
             student["attendance_days"] = ""
             student["attendance_percentage"] = ""
-            student["grade"] = "PASSED"
+            student["grade"] = ""
             student["locked"] = False
 
     settings_data = settings_col.find_one() or {}
@@ -533,20 +533,18 @@ def save_marks():
         "_id": ObjectId(data["student_id"])
     })
 
-    current_class = int(student["std"])
-    grade = data["grade"]
+    if student is None:
+        return jsonify({
+            "success": False,
+            "message": "STUDENT NOT FOUND"
+        }), 404
 
-    new_class = current_class
-
-    if grade == "ABSENT":
-        new_class = current_class
-
-    elif grade != "":
-        if current_class < 11:
-            new_class = current_class + 1
+    grade = str(data.get("grade", "")).strip().upper()
 
     marks.update_one(
-        {"student_id": data["student_id"]},
+        {
+            "student_id": data["student_id"]
+        },
         {
             "$set": {
                 "first": data["first"],
@@ -562,20 +560,10 @@ def save_marks():
         upsert=True
     )
 
-    students.update_one(
-        {"_id": ObjectId(data["student_id"])},
-        {
-            "$set": {
-                "std": str(new_class)
-            }
-        }
-    )
-
     return jsonify({
         "success": True
     })
-
-
+    
 # =========================
 # SAVE ALL STUDENT MARKS
 # =========================
@@ -591,20 +579,15 @@ def save_all_marks():
             "_id": ObjectId(row["student_id"])
         })
 
-        current_class = int(student["std"])
-        grade = row["grade"]
+        if student is None:
+            continue
 
-        new_class = current_class
-
-        if grade == "ABSENT":
-            new_class = current_class
-
-        elif grade != "":
-            if current_class < 11:
-                new_class = current_class + 1
+        grade = str(row.get("grade", "")).strip().upper()
 
         marks.update_one(
-            {"student_id": row["student_id"]},
+            {
+                "student_id": row["student_id"]
+            },
             {
                 "$set": {
                     "first": row["first"],
@@ -620,20 +603,70 @@ def save_all_marks():
             upsert=True
         )
 
-        students.update_one(
-            {"_id": ObjectId(row["student_id"])},
-            {
-                "$set": {
-                    "std": str(new_class)
-                }
-            }
-        )
-
     return jsonify({
         "success": True
     })
 
+@app.route("/promote_students", methods=["POST"])
+def promote_students():
 
+    data = request.get_json()
+
+    entered_password = data.get("password", "")
+
+    # Verify access code
+    password_doc = passwords.find_one()
+
+    if not password_doc or entered_password != password_doc["access_code"]:
+
+        return jsonify({
+            "success": False,
+            "message": "INCORRECT ACCESS CODE"
+        })
+
+    promoted_count = 0
+
+    # Get students whose saved grade is PASSED
+    all_students = students.find()
+
+    for student in all_students:
+
+        student_id = str(student["_id"])
+
+        mark = marks.find_one({
+            "student_id": student_id
+        })
+
+        if mark:
+
+            grade = str(mark.get("grade", "")).strip().upper()
+
+            # Promote only PASSED students
+            if grade == "PASSED":
+
+                current_class = int(student["std"])
+
+                if current_class < 11:
+
+                    new_class = current_class + 1
+
+                    students.update_one(
+                        {
+                            "_id": student["_id"]
+                        },
+                        {
+                            "$set": {
+                                "std": str(new_class)
+                            }
+                        }
+                    )
+
+                    promoted_count += 1
+
+    return jsonify({
+        "success": True,
+        "message": str(promoted_count) + " STUDENTS PROMOTED SUCCESSFULLY"
+    })
 # =========================
 # UNLOCK MARKS
 # =========================
