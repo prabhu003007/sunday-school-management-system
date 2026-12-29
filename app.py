@@ -17,14 +17,6 @@ passwords = db["passwords"]
 marks = db["marks"]
 settings_col = db["settings"]
 branches = db["branches"]
-
-// Load saved values from Flask
-
-startYear.value="{{ settings.start_year }}";
-endYear.value="{{ settings.end_year }}";
-
-document.getElementById("start_month").value="{{ settings.start_month }}";
-document.getElementById("end_month").value="{{ settings.end_month }}";
 @app.route("/")
 def login():
     return render_template("login.html")
